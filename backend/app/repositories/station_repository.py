@@ -47,7 +47,16 @@ class StationRepository:
             )
             query = query.order_by(similarity.desc(), Station.id)
         else:
-            query = query.order_by(Station.id)
+            # Alphabetical browse order. The dataset includes a few dozen
+            # unnamed placeholder stations (codes like "XX-BECE"/"YY-BPLC")
+            # that route data references; they sort last instead of
+            # leading the list. Station.id keeps paging stable.
+            is_placeholder = or_(
+                Station.code.like("XX-%"), Station.code.like("YY-%")
+            )
+            query = query.order_by(
+                is_placeholder, func.lower(Station.name), Station.id
+            )
 
         query = query.offset(skip).limit(limit)
 

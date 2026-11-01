@@ -21,6 +21,26 @@ async def test_stations_list_is_paginated(client, admin_headers):
     assert body["limit"] == 2
 
 
+async def test_stations_list_is_alphabetical_with_placeholders_last(
+    client, admin_headers
+):
+    for code, name in [
+        ("XX-PLC", "XX-PLC"),
+        ("ZAL", "zalpur"),
+        ("ALP", "Alpha Nagar"),
+        ("MID", "MIDDLE JN"),
+    ]:
+        await client.post(
+            "/stations", json={"code": code, "name": name}, headers=admin_headers
+        )
+
+    response = await client.get("/stations?limit=10")
+
+    assert response.status_code == 200
+    codes = [s["code"] for s in response.json()["items"]]
+    assert codes == ["ALP", "MID", "ZAL", "XX-PLC"]
+
+
 async def test_stations_search_filters_by_name_or_code(client, admin_headers):
     await client.post(
         "/stations",
