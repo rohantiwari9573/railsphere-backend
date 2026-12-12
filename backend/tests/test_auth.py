@@ -73,3 +73,47 @@ async def test_me_without_token_is_rejected(client):
     response = await client.get("/auth/me")
 
     assert response.status_code == 401
+
+
+async def test_register_rejects_short_password(client):
+    response = await client.post(
+        "/auth/register",
+        json={
+            "full_name": "Short Pass",
+            "email": "short@example.com",
+            "password": "123",
+        },
+    )
+
+    assert response.status_code == 422
+    login = await client.post(
+        "/auth/login",
+        data={"username": "short@example.com", "password": "123"},
+    )
+    assert login.status_code == 401
+
+
+async def test_register_rejects_overlong_password(client):
+    response = await client.post(
+        "/auth/register",
+        json={
+            "full_name": "Long Pass",
+            "email": "long@example.com",
+            "password": "x" * 129,
+        },
+    )
+
+    assert response.status_code == 422
+
+
+async def test_register_accepts_minimum_length_password(client):
+    response = await client.post(
+        "/auth/register",
+        json={
+            "full_name": "Edge Pass",
+            "email": "edge@example.com",
+            "password": "abcd1234",
+        },
+    )
+
+    assert response.status_code == 201
